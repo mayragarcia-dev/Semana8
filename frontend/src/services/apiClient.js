@@ -10,4 +10,15 @@ api.interceptors.request.use((config) => {
   return config
 })
 
+api.interceptors.response.use(undefined, (error) => {
+  const token = window.localStorage.getItem('authToken')
+  if (token && error.response?.status === 401 &&
+    error.config?.url === 'orders/' && error.config.headers.Authorization === `Token ${token}`) {
+    window.localStorage.removeItem('authToken')
+    window.localStorage.removeItem('authUser')
+    window.dispatchEvent(new Event('shop-session-expired'))
+  }
+  return Promise.reject(error)
+})
+
 export default api

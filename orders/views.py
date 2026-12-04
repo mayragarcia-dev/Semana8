@@ -40,8 +40,6 @@ class OrderViewSet(viewsets.ModelViewSet):
 
     def get_queryset(self):
         queryset = Order.objects.select_related("user").prefetch_related("items__product")
-        if self.request.user.is_staff:
-            return queryset.all()
         return queryset.filter(user=self.request.user)
 
     @transaction.atomic

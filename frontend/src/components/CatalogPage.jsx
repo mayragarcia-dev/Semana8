@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { listAllCategories } from '../services/categoryService.js'
 import { deleteProduct, listAllProducts } from '../services/productService.js'
 
-export default function CatalogPage() {
+export default function CatalogPage({ canManage }) {
   const [products, setProducts] = useState([])
   const [categories, setCategories] = useState([])
   const [categoryId, setCategoryId] = useState('')
@@ -54,7 +54,7 @@ export default function CatalogPage() {
       <div><p className="catalog-eyebrow">Catálogo · Laboratorio</p><h1>Productos</h1><p>Explora los productos organizados por categoría.</p></div>
       <div className="catalog-actions">
         <button className="catalog-refresh" onClick={loadProducts} disabled={loading || deleting}>Actualizar</button>
-        <a className="catalog-refresh" href="#/catalog/new">Nuevo producto</a>
+        {canManage && <a className="catalog-refresh" href="#/catalog/new">Nuevo producto</a>}
       </div>
     </header>
     <label className="catalog-filter">
@@ -72,12 +72,11 @@ export default function CatalogPage() {
           <div className="product-copy"><p className="product-category">{product.category?.name ?? 'Sin categoría'}</p><h2>{product.name}</h2><p className="product-description">{product.description}</p><p className="category-description">{product.category?.description}</p>
             <footer className="product-meta"><strong>S/ {Number(product.price).toFixed(2)}</strong><span>{product.stock} disponibles</span></footer>
             <div className="product-actions">
-              <a href={`#/catalog/${product.id}/edit`}>Editar</a>
-              <button type="button" disabled={deleting} onClick={() => removeProduct(product)}>Eliminar</button>
+              <a href={`#/catalog/${product.id}`}>Ver detalle</a>
+              {canManage && <><a href={`#/catalog/${product.id}/edit`}>Editar</a>
+              <button type="button" disabled={deleting} onClick={() => removeProduct(product)}>Eliminar</button></>}
             </div>
           </div>
         </article>)}</section> : <p className="catalog-empty">{categoryId ? 'No hay productos en esta categoría.' : 'No hay productos registrados.'}</p>}
   </main>
 }
-
-

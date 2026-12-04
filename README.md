@@ -131,3 +131,7 @@ Las preguntas incluyen sus opciones como una lista anidada. El campo `exam` cont
 ## Evidencias del laboratorio 12
 
 Consulta [el entregable y la guía de capturas](docs/ENTREGABLE_LAB12.md).
+
+## Entregable del laboratorio 14
+
+Consulta la [implementación y evidencias de la tienda](docs/ENTREGABLE_LAB14.md).

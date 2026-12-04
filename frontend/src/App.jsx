@@ -1,12 +1,17 @@
 import { useEffect, useState } from 'react'
 import AppHeader from './components/AppHeader.jsx'
+import CartPage from './components/CartPage.jsx'
 import CatalogPage from './components/CatalogPage.jsx'
 import ExamManagement from './components/ExamManagement.jsx'
 import LoginPage from './components/LoginPage.jsx'
+import OrdersPage from './components/OrdersPage.jsx'
+import ProductDetailPage from './components/ProductDetailPage.jsx'
 import ProductFormPage from './components/ProductFormPage.jsx'
+import { useCart } from './hooks/useCart.js'
 import { logout } from './services/authService.js'
 import './styles/catalog.css'
 import './styles/auth.css'
+import './styles/shop.css'
 
 function readSession() {
   try {
@@ -18,44 +23,71 @@ function readSession() {
   }
 }
 
+const loginTargets = { cart: '/cart', orders: '/orders', exams: '/exams' }
+
 export default function App() {
   const [route, setRoute] = useState(window.location.hash)
   const [session, setSession] = useState(readSession)
+  const [created, setCreated] = useState(null)
+  const cart = useCart()
+  const [path, query] = route.slice(1).split('?')
+  const productId = /^\/catalog\/(\d+)$/.exec(path)?.[1]
+  const editId = /^\/catalog\/(\d+)\/edit$/.exec(path)?.[1]
+  const isProductForm = path === '/catalog/new' || Boolean(editId)
+  const protectedRoute = ['/orders', '/exams'].includes(path) || isProductForm
 
   useEffect(() => {
-    const syncRoute = () => setRoute(window.location.hash)
+    function syncRoute() { setRoute(window.location.hash) }
+    function clearSession() {
+      setSession(null)
+      setCreated(null)
+    }
     window.addEventListener('hashchange', syncRoute)
-    return () => window.removeEventListener('hashchange', syncRoute)
+    window.addEventListener('shop-session-expired', clearSession)
+    return () => {
+      window.removeEventListener('hashchange', syncRoute)
+      window.removeEventListener('shop-session-expired', clearSession)
+    }
   }, [])
 
-  const isExams = route.startsWith('#/exams')
-  const productId = /^#\/catalog\/(\d+)\/edit$/.exec(route)?.[1]
-  const isProductForm = route === '#/catalog/new' || Boolean(productId)
+  useEffect(() => {
+    if (!session && protectedRoute) {
+      const target = isProductForm ? 'catalog' : path.slice(1)
+      window.location.replace(`#/login?next=${target}`)
+    }
+  }, [session, protectedRoute, path, isProductForm])
 
   function handleLogin(nextSession) {
     window.localStorage.setItem('authToken', nextSession.token)
     window.localStorage.setItem('authUser', JSON.stringify(nextSession.user))
     setSession(nextSession)
-    window.location.hash = '/catalog'
+    const next = new URLSearchParams(query).get('next')
+    window.location.hash = Object.hasOwn(loginTargets, next) ? loginTargets[next] : '/catalog'
   }
 
   async function handleLogout() {
-    try { await logout() } catch { /* Clear the local session even when the API is unavailable. */ }
+    try { await logout() } catch { /* Clear the local session if the API is unavailable. */ }
     window.localStorage.removeItem('authToken')
     window.localStorage.removeItem('authUser')
     setSession(null)
+    setCreated(null)
   }
 
-  function handleSectionChange(nextSection) {
-    window.location.hash = nextSection === 'exams' ? '/exams' : '/catalog'
+  function handleCreated(order) {
+    setCreated(order)
+    window.location.hash = '/orders'
   }
 
-  let page = <CatalogPage />
-  if (isExams) page = <ExamManagement />
-  if (isProductForm) page = <ProductFormPage key={route} productId={productId} />
+  let page = <CatalogPage canManage={Boolean(session)} />
+  if (productId) page = <ProductDetailPage key={productId} id={productId} cart={cart} />
+  if (path === '/cart') page = <CartPage cart={cart} user={session?.user} onCreated={handleCreated} />
+  if (path === '/orders' && session) page = <OrdersPage key={session.user.id} created={created} />
+  if (path === '/exams' && session) page = <ExamManagement />
+  if (isProductForm && session) page = <ProductFormPage key={route} productId={editId} />
+  if (path === '/login' || (!session && protectedRoute)) page = <LoginPage onLogin={handleLogin} />
 
   return <div className="catalog-shell">
-    <AppHeader user={session?.user} section={isExams ? 'exams' : 'catalog'} onSectionChange={handleSectionChange} onLogout={handleLogout} />
-    {session ? page : <LoginPage onLogin={handleLogin} />}
+    <AppHeader user={session?.user} route={path} cartCount={cart.count} onLogout={handleLogout} />
+    {page}
   </div>
 }

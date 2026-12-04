@@ -1,0 +1,64 @@
+from decimal import Decimal
+
+from django.contrib.auth import get_user_model
+from django.test import TestCase
+from rest_framework.authtoken.models import Token
+from rest_framework.test import APIClient
+
+from catalog.models import Category, Product
+from .models import Order
+
+
+class CheckoutTests(TestCase):
+    def setUp(self):
+        users = get_user_model()
+        self.customer = users.objects.create_user(username="customer")
+        self.staff = users.objects.create_user(username="staff", is_staff=True)
+        category = Category.objects.create(name="Checkout test")
+        self.product = Product.objects.create(
+            category=category, name="Product", price=Decimal("19.90"), stock=1
+        )
+        self.other = Product.objects.create(
+            category=category, name="Unavailable", price=Decimal("5.00"), stock=0
+        )
+        self.client = APIClient()
+
+    def sign_in(self, user):
+        token = Token.objects.create(user=user)
+        self.client.credentials(HTTP_AUTHORIZATION=f"Token {token.key}")
+
+    def test_last_unit_and_order_ownership(self):
+        url = "/api/orders/"
+        payload = {"items": [{"product": self.product.pk, "quantity": 1, "unit_price": "0.01"}]}
+        self.assertEqual(self.client.get(url).status_code, 401)
+        self.assertEqual(self.client.post(url, payload, format="json").status_code, 401)
+
+        self.sign_in(self.customer)
+        first = self.client.post(url, payload, format="json")
+        second = self.client.post(url, payload, format="json")
+        self.assertEqual(first.status_code, 201)
+        self.assertEqual(first.data["status"], "pending")
+        self.assertEqual(first.data["total"], "19.90")
+        self.assertEqual(first.data["items"][0]["unit_price"], "19.90")
+        self.assertEqual(second.status_code, 409)
+        self.assertIn("Stock insuficiente", second.data["detail"])
+        self.assertEqual(Order.objects.count(), 1)
+        self.assertEqual(self.client.get(url).data["count"], 1)
+        self.product.refresh_from_db()
+        self.assertEqual(self.product.stock, 0)
+
+        self.sign_in(self.staff)
+        self.assertEqual(self.client.get(url).data["count"], 0)
+        self.assertEqual(self.client.get(f"{url}{first.data['id']}/").status_code, 404)
+
+    def test_failed_line_rolls_back_previous_stock_update(self):
+        self.sign_in(self.customer)
+        payload = {"items": [
+            {"product": self.product.pk, "quantity": 1},
+            {"product": self.other.pk, "quantity": 1},
+        ]}
+        response = self.client.post("/api/orders/", payload, format="json")
+        self.assertEqual(response.status_code, 409)
+        self.product.refresh_from_db()
+        self.assertEqual(self.product.stock, 1)
+        self.assertFalse(Order.objects.exists())

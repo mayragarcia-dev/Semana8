@@ -1,0 +1,12 @@
+.app-header { flex-wrap: wrap; }
+.shop-page { display: grid; gap: 18px; align-content: start; }
+.shop-panel { background: white; border: 1px solid #e3e8f1; border-radius: 16px; padding: 22px; }
+.shop-detail { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 24px; }
+.shop-detail img { width: 100%; max-height: 330px; object-fit: contain; }
+.shop-lines { padding: 0; list-style: none; }
+.shop-lines li { display: flex; align-items: center; flex-wrap: wrap; gap: 16px; padding: 12px 0; border-bottom: 1px solid #e3e8f1; }
+.shop-lines li > div { flex: 1 1 200px; }
+.shop-lines label { display: grid; gap: 4px; }
+.shop-lines input { width: 5em; padding: 6px; }
+.shop-panel button { padding: 8px 12px; border: 1px solid #5367c6; border-radius: 8px; background: #5367c6; color: white; font-weight: 600; }
+.shop-panel button:disabled { opacity: .55; }

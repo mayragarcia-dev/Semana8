@@ -1,4 +1,4 @@
-# API de catálogo y cliente React
+# API de catálogo, pedidos y cliente React
 
 Proyecto académico que integra una API REST de catálogo (categorías y productos) con Django REST Framework y una interfaz React con Vite. También conserva los recursos de exámenes, preguntas y opciones del laboratorio base.
 
@@ -75,7 +75,7 @@ El administrador de Django incluye listados, búsqueda y filtros por categoría 
 
 El ingreso recibe `{"username": "…", "password": "…"}` y responde con `user` y `token`. Las credenciales incorrectas producen HTTP 401. Los pedidos requieren `Authorization: Token <token>` y cada usuario ve sus propios pedidos.
 
-Para preparar las cuentas de prueba, inicia Django, entra a `/admin/` con una cuenta administradora y crea allí los dos usuarios con las credenciales acordadas en clase. No hay contraseñas de prueba fijas en el repositorio. Luego inicia React e ingresa desde el formulario.
+Para preparar las cuentas de prueba, inicia Django y entra a `/admin/` con una cuenta administradora. Si aún no existe, créala interactivamente con `python manage.py createsuperuser`; luego crea allí los dos usuarios con las credenciales acordadas en clase. No hay contraseñas de prueba fijas en el repositorio. Luego inicia React e ingresa desde el formulario.
 
 Para registrar evidencias del cliente REST, envía un `POST` JSON a `/api/auth/login/`. La respuesta de éxito tiene HTTP 200 y esta forma (el token se genera por usuario):
 
@@ -93,6 +93,8 @@ Con una contraseña incorrecta la respuesta observada es HTTP 401:
 ```
 
 Las pruebas de desarrollo se hicieron con una cuenta temporal dentro de una transacción revertida; no quedó ningún usuario o token de prueba permanente en la base. Las dos cuentas del equipo deben crearse desde el administrador con las credenciales acordadas en clase.
+
+Con el token de éxito, envía `Authorization: Token <token>` al consultar o crear `/api/orders/`. La salida en `/api/auth/logout/` revoca el token. Esta práctica usa TokenAuthentication; en la semana 15 se reemplazará por JWT.
 
 ## Ejemplos de solicitudes
 

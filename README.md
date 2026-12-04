@@ -23,6 +23,8 @@ La API REST Framework queda disponible en `http://127.0.0.1:8000/api/`. Desde el
 
 Al aplicar las migraciones se crean tres categorías y ocho productos de ejemplo. Las imágenes locales están en `media/products/`.
 
+La migración también instala las tablas de `TokenAuthentication` y los modelos de pedidos (`Order` y `OrderItem`).
+
 ## Iniciar el cliente React
 
 En otra terminal, desde la raíz del repositorio:
@@ -46,6 +48,9 @@ La pantalla React lista los productos y muestra la categoría anidada, el precio
 | Categoría individual | `http://127.0.0.1:8000/api/categories/{id}/` | GET, PUT, PATCH, DELETE |
 | Productos | `http://127.0.0.1:8000/api/products/` | GET, POST |
 | Producto individual | `http://127.0.0.1:8000/api/products/{id}/` | GET, PUT, PATCH, DELETE |
+| Pedidos del usuario autenticado | `http://127.0.0.1:8000/api/orders/` | GET, POST |
+| Ingreso | `http://127.0.0.1:8000/api/auth/login/` | POST |
+| Salida | `http://127.0.0.1:8000/api/auth/logout/` | POST |
 | Exámenes | `http://127.0.0.1:8000/api/exams/` | GET, POST |
 | Examen individual | `http://127.0.0.1:8000/api/exams/{id}/` | GET, PUT, PATCH, DELETE |
 | Preguntas | `http://127.0.0.1:8000/api/questions/` | GET, POST |
@@ -63,6 +68,31 @@ Cada producto devuelve `category` como un objeto con `id`, `name` y `description
 - `Product`: `name`, `description`, `price`, `stock`, `image` y relación obligatoria `category`.
 
 El administrador de Django incluye listados, búsqueda y filtros por categoría para estos modelos.
+
+### Pedidos y autenticación
+
+`Order` registra usuario, fecha y estado. `OrderItem` conserva producto, cantidad y precio unitario del momento en que se crea el pedido. En el administrador, las líneas se editan dentro del formulario del pedido.
+
+El ingreso recibe `{"username": "…", "password": "…"}` y responde con `user` y `token`. Las credenciales incorrectas producen HTTP 401. Los pedidos requieren `Authorization: Token <token>` y cada usuario ve sus propios pedidos.
+
+Para preparar las cuentas de prueba, inicia Django, entra a `/admin/` con una cuenta administradora y crea allí los dos usuarios con las credenciales acordadas en clase. No hay contraseñas de prueba fijas en el repositorio. Luego inicia React e ingresa desde el formulario.
+
+Para registrar evidencias del cliente REST, envía un `POST` JSON a `/api/auth/login/`. La respuesta de éxito tiene HTTP 200 y esta forma (el token se genera por usuario):
+
+```json
+{
+  "user": { "id": 1, "username": "<usuario creado en admin>", "first_name": "", "last_name": "", "email": "" },
+  "token": "<token generado por Django>"
+}
+```
+
+Con una contraseña incorrecta la respuesta observada es HTTP 401:
+
+```json
+{ "detail": ["Usuario o contraseña incorrectos."] }
+```
+
+Las pruebas de desarrollo se hicieron con una cuenta temporal dentro de una transacción revertida; no quedó ningún usuario o token de prueba permanente en la base. Las dos cuentas del equipo deben crearse desde el administrador con las credenciales acordadas en clase.
 
 ## Ejemplos de solicitudes
 
@@ -98,8 +128,4 @@ Las preguntas incluyen sus opciones como una lista anidada. El campo `exam` cont
 
 ## Evidencias del laboratorio 12
 
-Consulta [el entregable y la guía de capturas](docs/ENTREGABLE_LAB12.md).
-
-
-## Evidencias del laboratorio 12
 Consulta [el entregable y la guía de capturas](docs/ENTREGABLE_LAB12.md).

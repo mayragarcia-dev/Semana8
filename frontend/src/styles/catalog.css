@@ -1,7 +1,13 @@
 body { min-height: 100vh; background: #f4f6fb; color: #17213b; font-family: Inter, ui-sans-serif, system-ui, sans-serif; }
-.workspace-nav { display: flex; gap: 8px; padding: 16px max(20px, calc((100% - 1120px) / 2)); border-bottom: 1px solid #e3e8f1; background: #fff; }
+.app-header { display: flex; min-height: 74px; align-items: center; gap: 22px; padding: 10px max(20px, calc((100% - 1120px) / 2)); border-bottom: 1px solid #e3e8f1; background: #fff; }
+.app-brand { color: #28365d; font-weight: 850; white-space: nowrap; }
+.workspace-nav { display: flex; gap: 8px; padding: 0; margin: 0 auto 0 0; }
 .workspace-nav a { padding: 9px 14px; border-radius: 8px; color: #66728a; font-size: 14px; font-weight: 700; }
 .workspace-nav a.active { background: #eef1ff; color: #465bc1; }
+.header-caption { margin-left: auto; color: #718098; font-size: 13px; }
+.user-menu { display: flex; align-items: center; gap: 14px; }
+.user-name { color: #536078; font-size: 13px; font-weight: 700; }
+.user-menu button { padding: 8px 12px; border: 1px solid #e1e6ef; border-radius: 8px; background: #fff; color: #536078; font-weight: 700; }
 .catalog-page { width: min(1120px, calc(100% - 40px)); margin: 54px auto 80px; }
 .catalog-hero { display: flex; justify-content: space-between; align-items: end; gap: 24px; margin-bottom: 34px; }
 .catalog-eyebrow { margin: 0 0 9px; color: #5367c6; font-size: 12px; font-weight: 800; letter-spacing: .13em; text-transform: uppercase; }
@@ -28,6 +34,7 @@ body { min-height: 100vh; background: #f4f6fb; color: #17213b; font-family: Inte
 .product-skeleton span { display: block; height: 14px; margin: 14px 8px 0; border-radius: 8px; background: #edf0f5; }
 .product-skeleton span:last-child { width: 60%; margin-top: 9px; }
 @keyframes catalog-shimmer { to { background-position: -200% 0; } }
+@media (max-width: 700px) { .app-header { flex-wrap: wrap; gap: 8px 16px; padding-inline: 14px; } .workspace-nav { order: 3; width: 100%; } .user-menu { margin-left: auto; } }
 @media (max-width: 560px) { .catalog-page { width: calc(100% - 28px); margin-top: 32px; } .catalog-hero { align-items: start; flex-direction: column; } }
 
 .catalog-actions, .product-actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }

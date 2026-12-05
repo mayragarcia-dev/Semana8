@@ -1,7 +1,8 @@
-from django.contrib.auth import authenticate, get_user_model
+from django.contrib.auth import get_user_model
 from django.db.models import F
 from rest_framework import serializers
 from rest_framework.exceptions import APIException
+from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 
 from catalog.models import Product
 from .models import Order, OrderItem
@@ -17,21 +18,15 @@ class InsufficientStock(APIException):
 class UserSerializer(serializers.ModelSerializer):
     class Meta:
         model = User
-        fields = ["id", "username", "first_name", "last_name", "email"]
+        fields = ["id", "username", "first_name", "last_name", "email", "is_staff"]
         read_only_fields = fields
 
 
-class CredentialSerializer(serializers.Serializer):
-    username = serializers.CharField()
-    password = serializers.CharField(trim_whitespace=False, write_only=True, style={"input_type": "password"})
-
+class CatalogTokenObtainPairSerializer(TokenObtainPairSerializer):
     def validate(self, attrs):
-        request = self.context.get("request")
-        user = authenticate(request=request, username=attrs["username"], password=attrs["password"])
-        if user is None:
-            raise serializers.ValidationError({"detail": "Usuario o contraseña incorrectos."})
-        attrs["user"] = user
-        return attrs
+        data = super().validate(attrs)
+        data["user"] = UserSerializer(self.user).data
+        return data
 
 
 class OrderItemSerializer(serializers.ModelSerializer):

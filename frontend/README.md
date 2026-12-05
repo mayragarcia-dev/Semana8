@@ -19,4 +19,4 @@ La API debe estar activa en `http://127.0.0.1:8000/`; Vite muestra la dirección
 
 Los componentes consumen estos servicios y no importan Axios. El listado del catálogo muestra el objeto `category` anidado que devuelve la API.
 
-`src/services/authService.js` gestiona ingreso y salida. El token se guarda en `localStorage`, se mantiene en el estado de `App` y `apiClient.js` lo adjunta en `Authorization: Token …`. `src/components/LoginPage.jsx` contiene el formulario controlado; la cabecera muestra el usuario autenticado y permite salir.
+`src/services/authService.js` gestiona ingreso y salida. `src/services/apiClient.js` es el único módulo que guarda access y refresh en `localStorage`; su interceptor adjunta `Authorization: Bearer …` y solicita un access nuevo al endpoint de refresh cuando vence el actual. `src/components/LoginPage.jsx` contiene el formulario controlado; `App` conserva la identidad y la cabecera muestra el usuario autenticado y permite salir.

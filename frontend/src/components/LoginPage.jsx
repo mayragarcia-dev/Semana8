@@ -17,7 +17,10 @@ export default function LoginPage({ onLogin }) {
       onLogin(session)
     } catch (requestError) {
       const responseError = requestError.response?.data?.detail
-      setError(Array.isArray(responseError) ? responseError.join(' ') : responseError || 'No se pudo iniciar sesión. Revisa tus credenciales e inténtalo otra vez.')
+      const message = Array.isArray(responseError) ? responseError.join(' ') : responseError
+      setError(message === 'No active account found with the given credentials'
+        ? 'Usuario o contraseña incorrectos.'
+        : message || 'No se pudo iniciar sesión. Revisa tus credenciales e inténtalo otra vez.')
     } finally {
       setSubmitting(false)
     }

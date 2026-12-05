@@ -5,8 +5,10 @@ from django.urls import include, path
 from rest_framework.routers import DefaultRouter
 
 from catalog.views import CategoryViewSet, ProductViewSet
-from orders.views import OrderViewSet, LoginView, LogoutView
+from orders.serializers import CatalogTokenObtainPairSerializer
+from orders.views import OrderViewSet
 from quiz.views import ExamViewSet, OptionViewSet, QuestionViewSet
+from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 
 api_router = DefaultRouter()
 api_router.register("exams", ExamViewSet, basename="exam")
@@ -19,8 +21,8 @@ api_router.register("orders", OrderViewSet, basename="order")
 urlpatterns = [
     path("admin/", admin.site.urls),
     path("api/", include(api_router.urls)),
-    path("api/auth/login/", LoginView.as_view(), name="api-login"),
-    path("api/auth/logout/", LogoutView.as_view(), name="api-logout"),
+    path("api/token/", TokenObtainPairView.as_view(serializer_class=CatalogTokenObtainPairSerializer), name="token_obtain_pair"),
+    path("api/token/refresh/", TokenRefreshView.as_view(), name="token_refresh"),
 ]
 
 if settings.DEBUG:

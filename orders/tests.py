@@ -1,9 +1,10 @@
 from decimal import Decimal
+import secrets
 
 from django.contrib.auth import get_user_model
 from django.test import TestCase
-from rest_framework.authtoken.models import Token
 from rest_framework.test import APIClient
+from rest_framework_simplejwt.tokens import RefreshToken
 
 from catalog.models import Category, Product
 from .models import Order
@@ -24,8 +25,51 @@ class CheckoutTests(TestCase):
         self.client = APIClient()
 
     def sign_in(self, user):
-        token = Token.objects.create(user=user)
-        self.client.credentials(HTTP_AUTHORIZATION=f"Token {token.key}")
+        token = RefreshToken.for_user(user).access_token
+        self.client.credentials(HTTP_AUTHORIZATION=f"Bearer {token}")
+
+    def test_jwt_obtain_and_refresh(self):
+        password = secrets.token_urlsafe(20)
+        self.customer.set_password(password)
+        self.customer.save(update_fields=["password"])
+
+        response = self.client.post(
+            "/api/token/",
+            {"username": self.customer.username, "password": password},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data["user"]["username"], self.customer.username)
+        self.assertIn("access", response.data)
+        self.assertIn("refresh", response.data)
+
+        refreshed = self.client.post(
+            "/api/token/refresh/", {"refresh": response.data["refresh"]}, format="json"
+        )
+        self.assertEqual(refreshed.status_code, 200)
+        self.assertIn("access", refreshed.data)
+
+        failed = self.client.post(
+            "/api/token/",
+            {"username": self.customer.username, "password": "incorrecta"},
+            format="json",
+        )
+        self.assertEqual(failed.status_code, 401)
+        self.assertEqual(failed.data["detail"], "No active account found with the given credentials")
+
+    def test_catalog_read_is_public_and_writes_require_staff(self):
+        self.assertEqual(self.client.get("/api/products/").status_code, 200)
+        self.assertEqual(self.client.get("/api/categories/").status_code, 200)
+
+        category_payload = {"name": "Client category", "description": "No staff"}
+        self.sign_in(self.customer)
+        self.assertEqual(self.client.post("/api/categories/", category_payload, format="json").status_code, 403)
+        self.assertEqual(self.client.post("/api/products/", {}, format="json").status_code, 403)
+
+        self.sign_in(self.staff)
+        created = self.client.post("/api/categories/", category_payload, format="json")
+        self.assertEqual(created.status_code, 201)
+        self.assertEqual(self.client.post("/api/products/", {}, format="json").status_code, 400)
 
     def test_last_unit_and_order_ownership(self):
         url = "/api/orders/"

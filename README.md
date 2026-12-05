@@ -23,7 +23,7 @@ La API REST Framework queda disponible en `http://127.0.0.1:8000/api/`. Desde el
 
 Al aplicar las migraciones se crean tres categorías y ocho productos de ejemplo. Las imágenes locales están en `media/products/`.
 
-La migración también instala las tablas de `TokenAuthentication` y los modelos de pedidos (`Order` y `OrderItem`).
+Las dependencias del backend incluyen SimpleJWT. Los modelos de pedidos son `Order` y `OrderItem`.
 
 ## Iniciar el cliente React
 
@@ -49,8 +49,8 @@ La pantalla React lista los productos y muestra la categoría anidada, el precio
 | Productos | `http://127.0.0.1:8000/api/products/` | GET, POST |
 | Producto individual | `http://127.0.0.1:8000/api/products/{id}/` | GET, PUT, PATCH, DELETE |
 | Pedidos del usuario autenticado | `http://127.0.0.1:8000/api/orders/` | GET, POST |
-| Ingreso | `http://127.0.0.1:8000/api/auth/login/` | POST |
-| Salida | `http://127.0.0.1:8000/api/auth/logout/` | POST |
+| Obtener access y refresh JWT | `http://127.0.0.1:8000/api/token/` | POST |
+| Refrescar access JWT | `http://127.0.0.1:8000/api/token/refresh/` | POST |
 | Exámenes | `http://127.0.0.1:8000/api/exams/` | GET, POST |
 | Examen individual | `http://127.0.0.1:8000/api/exams/{id}/` | GET, PUT, PATCH, DELETE |
 | Preguntas | `http://127.0.0.1:8000/api/questions/` | GET, POST |
@@ -73,28 +73,31 @@ El administrador de Django incluye listados, búsqueda y filtros por categoría 
 
 `Order` registra usuario, fecha y estado. `OrderItem` conserva producto, cantidad y precio unitario del momento en que se crea el pedido. En el administrador, las líneas se editan dentro del formulario del pedido.
 
-El ingreso recibe `{"username": "…", "password": "…"}` y responde con `user` y `token`. Las credenciales incorrectas producen HTTP 401. Los pedidos requieren `Authorization: Token <token>` y cada usuario ve sus propios pedidos.
+El ingreso recibe `{"username": "…", "password": "…"}` en `/api/token/` y devuelve `access`, `refresh` y la identidad bajo `user`. El access token dura 15 minutos; el refresh dura un día. Las credenciales incorrectas producen HTTP 401. Los pedidos requieren `Authorization: Bearer <access>` y cada usuario ve sus propios pedidos.
 
 Para preparar las cuentas de prueba, inicia Django y entra a `/admin/` con una cuenta administradora. Si aún no existe, créala interactivamente con `python manage.py createsuperuser`; luego crea allí los dos usuarios con las credenciales acordadas en clase. No hay contraseñas de prueba fijas en el repositorio. Luego inicia React e ingresa desde el formulario.
 
-Para registrar evidencias del cliente REST, envía un `POST` JSON a `/api/auth/login/`. La respuesta de éxito tiene HTTP 200 y esta forma (el token se genera por usuario):
+Para registrar evidencias del cliente REST, envía un `POST` JSON a `/api/token/`. La respuesta de éxito tiene HTTP 200 y esta forma (los JWT se generan por ingreso):
 
 ```json
 {
-  "user": { "id": 1, "username": "<usuario creado en admin>", "first_name": "", "last_name": "", "email": "" },
-  "token": "<token generado por Django>"
+  "refresh": "<refresh JWT>",
+  "access": "<access JWT>",
+  "user": { "id": 1, "username": "<usuario creado en admin>", "first_name": "", "last_name": "", "email": "", "is_staff": false }
 }
 ```
 
 Con una contraseña incorrecta la respuesta observada es HTTP 401:
 
 ```json
-{ "detail": ["Usuario o contraseña incorrectos."] }
+{ "detail": "No active account found with the given credentials" }
 ```
 
 Las pruebas de desarrollo se hicieron con una cuenta temporal dentro de una transacción revertida; no quedó ningún usuario o token de prueba permanente en la base. Las dos cuentas del equipo deben crearse desde el administrador con las credenciales acordadas en clase.
 
-Con el token de éxito, envía `Authorization: Token <token>` al consultar o crear `/api/orders/`. La salida en `/api/auth/logout/` revoca el token. Esta práctica usa TokenAuthentication; en la semana 15 se reemplazará por JWT.
+Con el access de éxito, envía `Authorization: Bearer <access>` al consultar o crear `/api/orders/`. El listado sin token devuelve HTTP 401; con access válido devuelve HTTP 200. `/api/token/refresh/` recibe `{"refresh": "<refresh JWT>"}` y devuelve un access nuevo. El cliente limpia los tokens locales al salir.
+
+Los permisos son por recurso: categorías y productos se pueden consultar sin identificarse; crear, modificar o eliminar cualquiera de ellos requiere un usuario con `is_staff=True`; todos los métodos disponibles de pedidos requieren JWT.
 
 ## Ejemplos de solicitudes
 

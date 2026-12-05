@@ -2,6 +2,8 @@
 
 La tienda amplía el catálogo, la base de datos y el ingreso por token de Semana8. La API se inicia en `http://127.0.0.1:8000` y el cliente en `http://localhost:5180`. Los pasos de instalación, migración y creación de cuentas están en el [README](../README.md).
 
+Esta evidencia describe la versión entregada en el Laboratorio 14. En el Laboratorio 15, SimpleJWT reemplaza el token de DRF descrito originalmente en la fila de ingreso.
+
 ## Piezas implementadas
 
 | Pieza | Servidor Django y DRF | Cliente React |

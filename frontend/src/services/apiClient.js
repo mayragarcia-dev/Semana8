@@ -1,64 +1,61 @@
 import axios from 'axios'
 
-// Mantén la dirección de la API en este único lugar.
-export const API_BASE_URL = 'http://127.0.0.1:8000/api/'
-const ACCESS_KEY = 'shopAccessToken'
-const REFRESH_KEY = 'shopRefreshToken'
+export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '/api/'
+const api = axios.create({ baseURL: API_BASE_URL, timeout: 10000 })
 
-function stored(key) {
-  return typeof window === 'undefined' ? null : window.localStorage.getItem(key)
-}
-
-let accessToken = stored(ACCESS_KEY)
-let refreshToken = stored(REFRESH_KEY)
+let session = null
 
 export function setTokens(access, refresh) {
-  accessToken = access
-  refreshToken = refresh
-  window.localStorage.setItem(ACCESS_KEY, access)
-  window.localStorage.setItem(REFRESH_KEY, refresh)
-}
-
-export function hasAccessToken() {
-  return Boolean(accessToken || stored(ACCESS_KEY))
+  session = { access, refresh, refreshing: null }
 }
 
 export function clearTokens() {
-  accessToken = null
-  refreshToken = null
-  if (typeof window !== 'undefined') {
-    window.localStorage.removeItem(ACCESS_KEY)
-    window.localStorage.removeItem(REFRESH_KEY)
-  }
+  session = null
 }
 
-const api = axios.create({ baseURL: API_BASE_URL, timeout: 10000 })
+function expireSession(current) {
+  if (session !== current) return
+  clearTokens()
+  window.dispatchEvent(new Event('shop-session-expired'))
+}
 
-api.interceptors.request.use((config) => {
-  accessToken = accessToken || stored(ACCESS_KEY)
-  if (accessToken) config.headers.Authorization = `Bearer ${accessToken}`
-  return config
+api.interceptors.request.use((request) => {
+  const isTokenRoute = request.url === 'token/' || request.url === 'token/refresh/'
+  if (session && !isTokenRoute) {
+    request.headers.Authorization = `Bearer ${session.access}`
+    request.shopSession = session
+  }
+  return request
 })
 
 api.interceptors.response.use(undefined, async (error) => {
   const request = error.config
-  const isTokenRoute = /(^|\/)token(?:\/refresh)?\/?$/.test(request?.url || '')
-  refreshToken = refreshToken || stored(REFRESH_KEY)
+  const current = request?.shopSession
+  if (error.response?.status !== 401 || !current || current !== session) throw error
+  if (request.shopRetried) {
+    expireSession(current)
+    throw error
+  }
+  request.shopRetried = true
 
-  if (error.response?.status === 401 && refreshToken && request && !request._refreshAttempt && !isTokenRoute) {
-    request._refreshAttempt = true
+  if (request.headers.Authorization === `Bearer ${current.access}`) {
+    current.refreshing ??= api.post('token/refresh/', { refresh: current.refresh })
+      .then(({ data }) => {
+        current.access = data.access
+        current.refresh = data.refresh || current.refresh
+      })
+      .finally(() => { current.refreshing = null })
+
     try {
-      const { data } = await axios.post(`${API_BASE_URL}token/refresh/`, { refresh: refreshToken })
-      setTokens(data.access, data.refresh || refreshToken)
-      request.headers.Authorization = `Bearer ${data.access}`
-      return api(request)
+      await current.refreshing
     } catch (refreshError) {
-      clearTokens()
-      if (typeof window !== 'undefined') window.dispatchEvent(new Event('shop-session-expired'))
-      return Promise.reject(refreshError)
+      expireSession(current)
+      throw refreshError
     }
   }
-  return Promise.reject(error)
+
+  if (session !== current) throw error
+  return api(request)
 })
 
 export default api

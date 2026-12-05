@@ -8,3 +8,7 @@ venv/
 # React build artifacts
 frontend/node_modules/
 frontend/dist/
+
+# Local environment values
+.env.*
+!.env.example

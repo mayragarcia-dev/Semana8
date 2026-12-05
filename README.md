@@ -15,6 +15,10 @@ Desde la raíz del repositorio, crea un entorno virtual, instala las dependencia
 python -m venv .venv
 .venv\Scripts\Activate.ps1
 python -m pip install -r requirements.txt
+$env:DJANGO_SECRET_KEY = python -c "import secrets; print(secrets.token_urlsafe(48))"
+$env:DJANGO_DEBUG = '1'
+$env:DJANGO_ALLOWED_HOSTS = 'localhost,127.0.0.1'
+$env:CORS_ALLOWED_ORIGINS = 'http://localhost:5180'
 python manage.py migrate
 python manage.py runserver 127.0.0.1:8000
 ```
@@ -31,11 +35,12 @@ En otra terminal, desde la raíz del repositorio:
 
 ```powershell
 cd frontend
+Copy-Item .env.example .env.local
 npm install
 npm run dev
 ```
 
-Vite muestra la dirección local al iniciar; en este proyecto es `http://localhost:5180/`. La configuración de Django permite solicitudes CORS desde ese origen. El cliente centraliza la dirección de la API en `frontend/src/services/apiClient.js`.
+Vite muestra la dirección local al iniciar; en este proyecto es `http://localhost:5180/`. La configuración de Django permite solicitudes CORS desde ese origen. Ajusta `VITE_API_BASE_URL` en `frontend/.env.local` si tu API usa otra dirección. Las variables de Vite son públicas.
 
 La pantalla React lista los productos y muestra la categoría anidada, el precio, las existencias y la imagen. Mientras carga, muestra un esqueleto; si la solicitud falla, ofrece un botón para reintentar. Las operaciones de catálogo se centralizan en `frontend/src/services/`.
 
@@ -95,7 +100,7 @@ Con una contraseña incorrecta la respuesta observada es HTTP 401:
 
 Las pruebas de desarrollo se hicieron con una cuenta temporal dentro de una transacción revertida; no quedó ningún usuario o token de prueba permanente en la base. Las dos cuentas del equipo deben crearse desde el administrador con las credenciales acordadas en clase.
 
-Con el access de éxito, envía `Authorization: Bearer <access>` al consultar o crear `/api/orders/`. El listado sin token devuelve HTTP 401; con access válido devuelve HTTP 200. `/api/token/refresh/` recibe `{"refresh": "<refresh JWT>"}` y devuelve un access nuevo. El cliente limpia los tokens locales al salir.
+Con el access de éxito, envía `Authorization: Bearer <access>` al consultar o crear `/api/orders/`. El listado sin token devuelve HTTP 401; con access válido devuelve HTTP 200. `/api/token/refresh/` recibe `{"refresh": "<refresh JWT>"}` y devuelve un access nuevo. El cliente guarda los JWT en memoria y los limpia al salir. Al recargar la página es necesario ingresar de nuevo.
 
 Los permisos son por recurso: categorías y productos se pueden consultar sin identificarse; crear, modificar o eliminar cualquiera de ellos requiere un usuario con `is_staff=True`; todos los métodos disponibles de pedidos requieren JWT.
 
@@ -128,7 +133,7 @@ Las preguntas incluyen sus opciones como una lista anidada. El campo `exam` cont
 ## Configuración de desarrollo
 
 - CORS permite `http://localhost:5180` mediante `django-cors-headers`.
-- La API permite solicitudes sin autenticación (`AllowAny`) para el laboratorio.
+- La API exige JWT por defecto. El catálogo admite lectura pública y restringe la escritura al personal. Los endpoints de emisión y refresco tienen su propia validación.
 - La base de datos de desarrollo es SQLite (`db.sqlite3`).
 
 ## Evidencias del laboratorio 12
@@ -138,3 +143,7 @@ Consulta [el entregable y la guía de capturas](docs/ENTREGABLE_LAB12.md).
 ## Entregable del laboratorio 14
 
 Consulta la [implementación y evidencias de la tienda](docs/ENTREGABLE_LAB14.md).
+
+## Entregable del laboratorio 15
+
+Consulta el [informe de auditoría y pruebas](docs/ENTREGABLE_LAB15.md).

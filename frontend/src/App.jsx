@@ -8,26 +8,16 @@ import OrdersPage from './components/OrdersPage.jsx'
 import ProductDetailPage from './components/ProductDetailPage.jsx'
 import ProductFormPage from './components/ProductFormPage.jsx'
 import { useCart } from './hooks/useCart.js'
-import { hasAccessToken } from './services/apiClient.js'
 import { logout } from './services/authService.js'
 import './styles/catalog.css'
 import './styles/auth.css'
 import './styles/shop.css'
 
-function readSession() {
-  try {
-    const user = JSON.parse(window.localStorage.getItem('authUser') || 'null')
-    return hasAccessToken() && user ? { user } : null
-  } catch {
-    return null
-  }
-}
-
 const loginTargets = { cart: '/cart', orders: '/orders', exams: '/exams' }
 
 export default function App() {
   const [route, setRoute] = useState(window.location.hash)
-  const [session, setSession] = useState(readSession)
+  const [session, setSession] = useState(null)
   const [created, setCreated] = useState(null)
   const cart = useCart()
   const [path, query] = route.slice(1).split('?')
@@ -39,9 +29,15 @@ export default function App() {
   useEffect(() => {
     function syncRoute() { setRoute(window.location.hash) }
     function clearSession() {
-      window.localStorage.removeItem('authUser')
       setSession(null)
       setCreated(null)
+      const [pathname] = window.location.hash.slice(1).split('?')
+      const target = Object.keys(loginTargets).find((key) => loginTargets[key] === pathname)
+      window.location.replace(target ? `#/login?next=${target}` : '#/login')
+    }
+    // Discard authentication saved by earlier versions. The cart stays in localStorage.
+    for (const key of ['shopAccessToken', 'shopRefreshToken', 'authToken', 'authUser']) {
+      window.localStorage.removeItem(key)
     }
     window.addEventListener('hashchange', syncRoute)
     window.addEventListener('shop-session-expired', clearSession)
@@ -59,7 +55,6 @@ export default function App() {
   }, [session, protectedRoute, path, isProductForm])
 
   function handleLogin(user) {
-    window.localStorage.setItem('authUser', JSON.stringify(user))
     setSession({ user })
     const next = new URLSearchParams(query).get('next')
     window.location.hash = Object.hasOwn(loginTargets, next) ? loginTargets[next] : '/catalog'
@@ -67,7 +62,6 @@ export default function App() {
 
   async function handleLogout() {
     try { await logout() } catch { /* Clear the local session if the API is unavailable. */ }
-    window.localStorage.removeItem('authUser')
     setSession(null)
     setCreated(null)
   }

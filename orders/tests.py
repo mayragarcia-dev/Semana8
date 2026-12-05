@@ -1,4 +1,5 @@
 from decimal import Decimal
+from datetime import timedelta
 import secrets
 
 from django.contrib.auth import get_user_model
@@ -94,6 +95,35 @@ class CheckoutTests(TestCase):
         self.sign_in(self.staff)
         self.assertEqual(self.client.get(url).data["count"], 0)
         self.assertEqual(self.client.get(f"{url}{first.data['id']}/").status_code, 404)
+
+    def test_total_and_unit_price_are_calculated_from_stored_price(self):
+        self.sign_in(self.customer)
+        response = self.client.post("/api/orders/", {
+            "total": "0.01",
+            "items": [{"product": self.product.pk, "quantity": 1, "unit_price": "0.01"}],
+        }, format="json")
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.data["total"], "19.90")
+        order = Order.objects.get(pk=response.data["id"])
+        self.assertEqual(order.items.get().unit_price, Decimal("19.90"))
+        self.assertEqual(self.client.get(f"/api/orders/{order.pk}/").data["total"], "19.90")
+
+    def test_expired_access_can_be_replaced_but_expired_refresh_is_rejected(self):
+        refresh = RefreshToken.for_user(self.customer)
+        expired_access = refresh.access_token
+        expired_access.set_exp(lifetime=timedelta(seconds=-10))
+        self.client.credentials(HTTP_AUTHORIZATION=f"Bearer {expired_access}")
+        self.assertEqual(self.client.get("/api/orders/").status_code, 401)
+        self.client.credentials()
+        renewed = self.client.post("/api/token/refresh/", {"refresh": str(refresh)}, format="json")
+        self.assertEqual(renewed.status_code, 200)
+        self.client.credentials(HTTP_AUTHORIZATION=f"Bearer {renewed.data['access']}")
+        self.assertEqual(self.client.get("/api/orders/").status_code, 200)
+
+        refresh.set_exp(lifetime=timedelta(seconds=-10))
+        self.client.credentials()
+        expired = self.client.post("/api/token/refresh/", {"refresh": str(refresh)}, format="json")
+        self.assertEqual(expired.status_code, 401)
 
     def test_failed_line_rolls_back_previous_stock_update(self):
         self.sign_in(self.customer)

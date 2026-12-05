@@ -1,11 +1,16 @@
 """Settings for the quiz API project."""
 from datetime import timedelta
+from os import environ
 from pathlib import Path
 
+def env_list(name, default=""):
+    return [value.strip() for value in environ.get(name, default).split(",") if value.strip()]
+
+
 BASE_DIR = Path(__file__).resolve().parent.parent
-SECRET_KEY = "django-insecure-development-only-change-before-deployment"
-DEBUG = True
-ALLOWED_HOSTS = ["localhost", "127.0.0.1"]
+SECRET_KEY = environ["DJANGO_SECRET_KEY"]
+DEBUG = environ.get("DJANGO_DEBUG") == "1"
+ALLOWED_HOSTS = env_list("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1")
 
 INSTALLED_APPS = [
     "django.contrib.admin",
@@ -33,7 +38,7 @@ MIDDLEWARE = [
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
 
-CORS_ALLOWED_ORIGINS = ["http://localhost:5180"]
+CORS_ALLOWED_ORIGINS = env_list("CORS_ALLOWED_ORIGINS")
 
 ROOT_URLCONF = "config.urls"
 TEMPLATES = [{
